@@ -1,0 +1,12 @@
+const double baseSpeed = 250.0;
+const double playerSpeed = 350.0;
+const double playerWidth = 80.0;
+const double playerHeight = 80.0;
+const double screenPadding = 32.0;
+const double obstacleSize = 48.0;
+const double spawnInterval = 1.4;
+const int laneCount = 5;
+const double trackWidthRatio = 0.54;
+const double maxSpeed = 650.0;
+const double speedIncreasePerSecond = 10.0;
+const double minimumSpawnInterval = 0.55;
