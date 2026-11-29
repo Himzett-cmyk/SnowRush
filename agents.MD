@@ -26,7 +26,7 @@
   - `hud_overlay.dart`: Skor berjalan di pojok kiri atas dan tombol Pause (`||`) di pojok kanan atas.
   - `pause_overlay.dart`: Kotak "PAUSED", tombol "RESUME", dan tombol "RESTART".
   - `game_over_overlay.dart`: Kotak "GAME OVER", Skor Akhir, Best Score, tombol "PLAY AGAIN", dan tombol "MAIN MENU".
-- [x] **Tahap 6: Splash Screen & Finishing**
+- [ ] **Tahap 6: Splash Screen & Finishing**
   - Buat `splash_overlay.dart` (layar pembuka 2.5 detik) berlatar biru dongker gelap (`#162A45`) yang menampilkan `Image.asset('assets/images/logo/logo.png')` di tengah layar sebelum otomatis masuk ke Main Menu.
   - Lakukan pembersihan kode (*cleanup* & pengecekan warning) sebelum proses *build* APK.
 
@@ -42,3 +42,31 @@
 - **Gelombang Rintangan Semakin Masif:**
   - Bagi koridor tengah 54% (`trackWidthRatio = 0.54`) menjadi **5 jalur virtual (`laneCount = 5`)**.
   - Semakin lama bermain / semakin tinggi skor, interval *spawn* makin cepat (menyusut bertahap dari `1.4` detik hingga batas minimum `0.55` detik) dan jumlah rintangan per gelombang meningkat bertahap dari 1 hingga maksimal **4 rintangan sekaligus**—**wajib selalu menyisakan minimal 1 jalur kosong** agar tetap bisa dilewati.
+
+  ---
+
+## 6. Penyempurnaan Kontrol & Save Lokal (v2 - Tahap 1)
+- **Tombol Kontrol Kiri-Kanan di HUD (`hud_overlay.dart`):**
+  - Buat dua tombol sentuh tanpa aset gambar di pojok kiri bawah dan pojok kanan bawah layar (di luar area koridor tengah 54%).
+  - Gunakan gaya kotak membulat semi-transparan biru dongker (`#162A45`) dengan garis tepi putih tipis dan ikon panah kiri/kanan agar menyatu dengan tema retro UI.
+  - Gunakan deteksi tahan-tekan (`onTapDown`, `onTapUp`, `onTapCancel`) supaya karakter bergerak mulus selama tombol ditahan, serta berikan umpan balik visual (perubahan warna/opasitas) saat ditekan. Kontrol tap layar yang lama tetap dipertahankan.
+- **Penyimpanan Lokal Best Score (`shared_preferences`):**
+  - Tambahkan paket `shared_preferences` ke `pubspec.yaml`.
+  - Muat nilai `best_score` dari penyimpanan lokal saat aplikasi dibuka (default `0` jika belum ada data tersimpan).
+  - Saat `Game Over`, bandingkan `score` dengan `bestScore`; jika `score` lebih tinggi, perbarui `bestScore` dan simpan secara permanen ke penyimpanan lokal.
+  - Tampilkan nilai `bestScore` yang tersimpan pada `main_menu_overlay.dart` dan `game_over_overlay.dart`.
+
+  ---
+
+## 7. Sistem Audio 8-Bit Otomatis (v2 - Tahap 2)
+- **Pembuatan Aset Audio via Skrip Dart:**
+  - Buat skrip sementara `tool/generate_audio.dart` (menggunakan `dart:io`, `dart:math`, `dart:typed_data`) dan jalankan via `dart run tool/generate_audio.dart` untuk menghasilkan 4 file audio PCM WAV (22050 Hz, 16-bit mono) di dalam folder `assets/audio/`:
+    1. `bgm.wav`: Melodi chiptune 8-bit ceria bertempo cepat dengan bassline berdurasi ~16 detik yang mulus untuk di-loop.
+    2. `click.wav`: Efek blip nada tinggi singkat (~0.08 detik) untuk tombol UI.
+    3. `hit.wav`: Efek benturan 8-bit kombinasi nada rendah dan noise (~0.25 detik) saat menabrak rintangan.
+    4. `gameover.wav`: Urutan 4 nada menurun khas arcade (~0.8 detik) saat nyawa habis.
+  - Daftarkan `assets/audio/` di `pubspec.yaml` dan tambahkan package `flame_audio`.
+- **Integrasi Audio & Kontrol Mute:**
+  - Putar `bgm.wav` secara berulang (`FlameAudio.bgm.play`) saat permainan dimulai/aktif, jeda saat `Pause`, dan hentikan saat `Game Over`.
+  - Putar `click.wav` saat menekan tombol menu/pause/restart, `hit.wav` saat kehilangan nyawa, dan `gameover.wav` saat `Game Over`.
+  - Tambahkan tombol ikon *Mute / Unmute* di `hud_overlay.dart` dan `main_menu_overlay.dart`, serta simpan status `is_muted` ke `shared_preferences`.

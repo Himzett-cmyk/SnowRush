@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flame/game.dart';
 import 'package:flame/events.dart';
 import 'package:flame/collisions.dart';
@@ -5,6 +7,8 @@ import 'package:flame/components.dart';
 import 'package:flutter/services.dart' show KeyEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart' show KeyEventResult;
 import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flame_audio/flame_audio.dart';
 
 import 'components/player.dart';
 import 'components/obstacle.dart';
@@ -28,6 +32,11 @@ class SnowRushGame extends FlameGame
   double currentSpeed = baseSpeed;
   final ValueNotifier<int> scoreNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> livesNotifier = ValueNotifier<int>(3);
+  final ValueNotifier<int> bestScoreNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<bool> mutedNotifier = ValueNotifier<bool>(false);
+  static const String _bestScoreKey = 'best_score';
+  static const String _mutedKey = 'is_muted';
+  SharedPreferences? _preferences;
   Player get player => _player!;
   double get trackWidth => size.x * trackWidthRatio;
   double get trackLeft => (size.x - trackWidth) / 2;
@@ -38,7 +47,10 @@ class SnowRushGame extends FlameGame
     if (isPlaying && !isGameOver && !isPaused) {
       score += dt;
       final displayedScore = score.floor();
-      if (displayedScore > bestScore) bestScore = displayedScore;
+      if (displayedScore > bestScore) {
+        bestScore = displayedScore;
+        bestScoreNotifier.value = bestScore;
+      }
       scoreNotifier.value = displayedScore;
       currentSpeed = (baseSpeed + score * speedIncreasePerSecond)
           .clamp(baseSpeed, maxSpeed)
@@ -52,6 +64,11 @@ class SnowRushGame extends FlameGame
   @override
   Future<void> onLoad() async {
     camera.viewfinder.anchor = Anchor.topLeft;
+    _preferences = await SharedPreferences.getInstance();
+    bestScore = _preferences?.getInt(_bestScoreKey) ?? 0;
+    bestScoreNotifier.value = bestScore;
+    mutedNotifier.value = _preferences?.getBool(_mutedKey) ?? false;
+    await FlameAudio.bgm.initialize();
     _background = SnowBackground();
     await add(_background);
   }
@@ -63,20 +80,30 @@ class SnowRushGame extends FlameGame
 
   void endGame() {
     if (isGameOver) return;
+    final finalScore = score.floor();
+    if (finalScore > bestScore) {
+      bestScore = finalScore;
+      bestScoreNotifier.value = bestScore;
+      _preferences?.setInt(_bestScoreKey, bestScore);
+    }
     isGameOver = true;
     isPlaying = false;
     _player?.setDirection(0);
+    unawaited(FlameAudio.bgm.stop());
+    playSfx('gameover.wav');
     pauseEngine();
     overlays.remove('hud');
     overlays.add('gameOver');
   }
 
   Future<void> startGame() async {
+    playClick();
     overlays.remove('mainMenu');
     await _beginRun();
   }
 
   Future<void> restartGame() async {
+    playClick();
     overlays.remove('pause');
     overlays.remove('gameOver');
     await _beginRun();
@@ -108,11 +135,14 @@ class SnowRushGame extends FlameGame
     overlays.remove('pause');
     overlays.add('hud');
     resumeEngine();
+    if (!mutedNotifier.value) unawaited(FlameAudio.bgm.play('bgm.wav'));
   }
 
   void pauseGame() {
     if (!isPlaying || isPaused) return;
     isPaused = true;
+    playClick();
+    unawaited(FlameAudio.bgm.pause());
     pauseEngine();
     overlays.remove('hud');
     overlays.add('pause');
@@ -121,6 +151,7 @@ class SnowRushGame extends FlameGame
   void playerHit(Obstacle obstacle) {
     if (!isPlaying || isPaused || isGameOver || player.isInvincible) return;
     obstacle.removeFromParent();
+    playSfx('hit.wav');
     lives = (lives - 1).clamp(0, 3);
     livesNotifier.value = lives;
     player.startInvincibility();
@@ -130,12 +161,42 @@ class SnowRushGame extends FlameGame
   void resumeGame() {
     if (!isPaused) return;
     isPaused = false;
+    playClick();
     overlays.remove('pause');
     overlays.add('hud');
     resumeEngine();
+    if (!mutedNotifier.value) unawaited(FlameAudio.bgm.resume());
+  }
+
+  Future<void> toggleMute() async {
+    if (!mutedNotifier.value) playClick();
+    mutedNotifier.value = !mutedNotifier.value;
+    await _preferences?.setBool(_mutedKey, mutedNotifier.value);
+    if (mutedNotifier.value) {
+      await FlameAudio.bgm.pause();
+    } else if (isPlaying && !isPaused && !isGameOver) {
+      await FlameAudio.bgm.resume();
+    }
+  }
+
+  void playClick() => playSfx('click.wav');
+
+  void playSfx(String file) {
+    if (mutedNotifier.value) return;
+    unawaited(_playSfxSafely(file));
+  }
+
+  Future<void> _playSfxSafely(String file) async {
+    try {
+      await FlameAudio.play(file);
+    } catch (_) {
+      // Audio failures should not interrupt gameplay.
+    }
   }
 
   Future<void> returnToMainMenu() async {
+    playClick();
+    unawaited(FlameAudio.bgm.stop());
     overlays.remove('gameOver');
     overlays.remove('pause');
     overlays.remove('hud');
@@ -170,6 +231,18 @@ class SnowRushGame extends FlameGame
     if (isPlaying && !isPaused && !isGameOver) {
       player.setDirection(_keyboardDirection != 0 ? _keyboardDirection : _touchDirection);
     }
+  }
+
+  void setTouchDirection(int direction) {
+    if (!isPlaying || isPaused || isGameOver) return;
+    _touchDirection = direction.sign.toInt();
+    _updatePlayerDirection();
+  }
+
+  void releaseTouchDirection(int direction) {
+    if (_touchDirection != direction.sign.toInt()) return;
+    _touchDirection = 0;
+    _updatePlayerDirection();
   }
 
   @override

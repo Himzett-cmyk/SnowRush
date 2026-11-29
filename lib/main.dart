@@ -36,19 +36,34 @@ class SnowRushApp extends StatelessWidget {
             'splash': (context, game) => SplashOverlay(
               onFinished: game.finishSplash,
             ),
-            'mainMenu': (context, game) => MainMenuOverlay(
-              bestScore: game.bestScore,
-              onPlay: game.startGame,
+            'mainMenu': (context, game) => ValueListenableBuilder<int>(
+              valueListenable: game.bestScoreNotifier,
+              builder: (context, bestScore, _) => ValueListenableBuilder<bool>(
+                valueListenable: game.mutedNotifier,
+                builder: (context, isMuted, _) => MainMenuOverlay(
+                  bestScore: bestScore,
+                  onPlay: game.startGame,
+                  isMuted: isMuted,
+                  onToggleMute: game.toggleMute,
+                ),
+              ),
             ),
             'hud': (context, game) => ValueListenableBuilder<int>(
               valueListenable: game.scoreNotifier,
               builder: (context, score, _) => ValueListenableBuilder<int>(
                 valueListenable: game.livesNotifier,
-                builder: (context, lives, _) => HudOverlay(
-                  score: score,
-                  bestScore: game.bestScore,
-                  lives: lives,
-                  onPause: game.pauseGame,
+                builder: (context, lives, _) => ValueListenableBuilder<bool>(
+                  valueListenable: game.mutedNotifier,
+                  builder: (context, isMuted, _) => HudOverlay(
+                    score: score,
+                    bestScore: game.bestScore,
+                    lives: lives,
+                    onPause: game.pauseGame,
+                    onDirectionDown: game.setTouchDirection,
+                    onDirectionUp: game.releaseTouchDirection,
+                    isMuted: isMuted,
+                    onToggleMute: game.toggleMute,
+                  ),
                 ),
               ),
             ),
@@ -56,11 +71,14 @@ class SnowRushApp extends StatelessWidget {
               onResume: game.resumeGame,
               onRestart: game.restartGame,
             ),
-            'gameOver': (context, game) => GameOverOverlay(
-              score: game.score.floor(),
-              bestScore: game.bestScore,
-              onPlayAgain: game.restartGame,
-              onMainMenu: game.returnToMainMenu,
+            'gameOver': (context, game) => ValueListenableBuilder<int>(
+              valueListenable: game.bestScoreNotifier,
+              builder: (context, bestScore, _) => GameOverOverlay(
+                score: game.score.floor(),
+                bestScore: bestScore,
+                onPlayAgain: game.restartGame,
+                onMainMenu: game.returnToMainMenu,
+              ),
             ),
           },
         ),
