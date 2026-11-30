@@ -28,12 +28,14 @@ class ObstacleSpawner extends Component with HasGameReference<SnowRushGame> {
     // Never fill every lane: at least one lane always stays open.
     final obstacleCount = 1 + _random.nextInt(min(maxObstacles, laneCount - 1));
     for (final lane in lanes.take(obstacleCount)) {
+      final asset = Obstacle.randomAsset;
+      final obstacleSize = Obstacle.sizeForAsset(asset);
       game.add(Obstacle(
         position: Vector2(
           game.trackLeft + laneWidth * (lane + 0.5),
-          game.size.y + Obstacle.sizeInPixels,
+          game.size.y + obstacleSize.y,
         ),
-        asset: Obstacle.randomAsset,
+        asset: asset,
       ));
     }
   }

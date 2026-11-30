@@ -70,3 +70,42 @@
   - Putar `bgm.wav` secara berulang (`FlameAudio.bgm.play`) saat permainan dimulai/aktif, jeda saat `Pause`, dan hentikan saat `Game Over`.
   - Putar `click.wav` saat menekan tombol menu/pause/restart, `hit.wav` saat kehilangan nyawa, dan `gameover.wav` saat `Game Over`.
   - Tambahkan tombol ikon *Mute / Unmute* di `hud_overlay.dart` dan `main_menu_overlay.dart`, serta simpan status `is_muted` ke `shared_preferences`.
+
+  ---
+
+## 8. Variasi Rintangan Baru (Crystal, Snowman, Warning)
+- **Deteksi & Registrasi Aset Otomatis:**
+  - Periksa isi folder `assets/images/` (termasuk subfolder di dalamnya) untuk menemukan file gambar yang sesuai dengan `crystal` (antisipasi variasi nama seperti `crsytal`), `snowman`, dan `warning`, lalu pastikan foldernya terdaftar di `pubspec.yaml`.
+- **Variasi Spawner 5 Jalur (`obstacle.dart` & Spawner):**
+  - Tambahkan ketiga rintangan baru (`crystal`, `snowman`, `warning`) ke dalam daftar rintangan acak bersama rintangan lama yang sudah ada.
+  - Atur skala ukuran masing-masing rintangan agar proporsional dengan lebar jalur di dalam koridor tengah 54%.
+- **Penyesuaian Hitbox per Jenis Rintangan:**
+  - Gunakan *hitbox* yang sedikit lebih ramping dari ukuran visual gambar agar terasa adil saat pemain menghindar tipis (*near-miss*):
+    - **`snowman`:** *Hitbox* fokus pada bagian badan tengah-bawah (abaikan ujung topi/kepala bagian atas).
+    - **`crystal`:** *Hitbox* fokus pada bagian inti kristal es di tengah-bawah.
+    - **`warning`:** *Hitbox* fokus pada papan dan tiang rambu di bagian tengah.
+- **Aturan Tetap:** Dilarang mengubah batas koridor tengah 54%, sistem 5 jalur, mekanik 3 nyawa + kebal 1,5 detik, maupun peningkatan kecepatan permainan.
+
+---
+
+## 9. Efek Pergantian Waktu Siang ke Malam (Day-Night Cycle)
+- **Lapisan Filter Warna di Atas Background:**
+  - Tambahkan komponen `RectangleComponent` seukuran layar di dalam Flame world untuk mensimulasikan perubahan waktu di atas `bg.png` tanpa mengganti aset gambar.
+  - Atur urutan layer (`priority`) agar lapisan filter ini berada **tepat di atas background**, namun tetap **di bawah pemain, rintangan, dan HUD/UI** sehingga karakter dan rintangan tetap terang serta mudah dibaca.
+- **Siklus Perubahan Warna Berdasarkan Skor:**
+  - Gunakan interpolasi warna halus (`Color.lerp`) mengikuti kenaikan `score`, dan reset kembali ke siang saat *Restart* / *Play Again*:
+    - **Siang (kelipatan skor 0–49):** Bening total (`opacity = 0.0`) menampilkan `bg.png` asli.
+    - **Senja (kelipatan skor 50–99):** Nuansa ungu-jingga senja tipis (`#3B1D38` dengan `opacity` sekitar `0.25`).
+    - **Malam (kelipatan skor 100–149):** Nuansa biru malam gelap (`#0A1128` dengan `opacity` sekitar `0.55`), disertai titik-titik piksel putih kecil yang berkedip pelan sebagai bintang di area langit atas.
+  - Setelah melewati kelipatan skor 150, siklus kembali secara halus ke Siang dan terus berulang.
+- **Aturan Tetap:** Dilarang mengubah batas koridor tengah 54%, sistem 5 jalur, maupun mekanik 3 nyawa.
+
+---
+
+## 10. Kustomisasi Ikon & Nama Aplikasi APK
+- **Nama Aplikasi (`AndroidManifest.xml`):**
+  - Ubah atribut `android:label` di `android/app/src/main/AndroidManifest.xml` menjadi `"Snow Rush"`.
+- **Ikon Launcher Android (`flutter_launcher_icons`):**
+  - Tambahkan `flutter_launcher_icons` sebagai *dev dependency* di `pubspec.yaml`.
+  - Cek folder `assets/images/` untuk memastikan file ikon persegi (prioritaskan `app_icon.png` ).
+  - Konfigurasikan `flutter_launcher_icons` di `pubspec.yaml` dengan `android: true`, `ios: false`, serta warna latar adaptif biru dongker `#162A45`, lalu jalankan `dart run flutter_launcher_icons` untuk memperbarui seluruh ikon di `android/app/src/main/res/mipmap-*`.

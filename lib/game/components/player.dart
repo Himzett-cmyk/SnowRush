@@ -8,9 +8,10 @@ import '../snow_rush_game.dart';
 class Player extends SpriteComponent
     with CollisionCallbacks, HasGameReference<SnowRushGame> {
   Player()
-      : super(
+        : super(
           size: Vector2(playerWidth, playerHeight),
           anchor: Anchor.center,
+          priority: 3,
         );
 
   int _direction = 0;

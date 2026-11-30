@@ -14,12 +14,14 @@ import 'components/player.dart';
 import 'components/obstacle.dart';
 import 'components/obstacle_spawner.dart';
 import 'components/snow_background.dart';
+import 'components/day_night_filter.dart';
 import '../utils/constants.dart';
 
 class SnowRushGame extends FlameGame
     with HasCollisionDetection, DragCallbacks, TapCallbacks, KeyboardEvents {
   Player? _player;
   late final SnowBackground _background;
+  late final DayNightFilter _dayNightFilter;
   ObstacleSpawner? _spawner;
   _SideBounds? _sideBounds;
   bool isGameOver = false;
@@ -55,6 +57,7 @@ class SnowRushGame extends FlameGame
       currentSpeed = (baseSpeed + score * speedIncreasePerSecond)
           .clamp(baseSpeed, maxSpeed)
           .toDouble();
+      _dayNightFilter.setScore(score);
     }
     super.update(dt);
   }
@@ -71,6 +74,8 @@ class SnowRushGame extends FlameGame
     await FlameAudio.bgm.initialize();
     _background = SnowBackground();
     await add(_background);
+    _dayNightFilter = DayNightFilter(size: size);
+    await add(_dayNightFilter);
   }
 
   void finishSplash() {
@@ -121,6 +126,7 @@ class SnowRushGame extends FlameGame
     isPlaying = true;
     score = 0;
     scoreNotifier.value = 0;
+    _dayNightFilter.setScore(0);
     lives = 3;
     livesNotifier.value = lives;
     currentSpeed = baseSpeed;
